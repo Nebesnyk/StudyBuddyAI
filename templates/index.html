@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Buddy AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.4s ease-in-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body
+  class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-80">
+        <div class="bg-indigo-600 text-white p-1.5 rounded-lg shadow-sm">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900 tracking-tight">Study Buddy AI</h1>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-grow flex flex-col items-center justify-center p-4 max-w-5xl mx-auto w-full gap-8">
+
+    <div id="view-error"
+      class="mb-6 w-full max-w-2xl bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl items-center gap-3 fade-in"
+      style="display: none;">
+      <i data-lucide="alert-triangle" class="w-6 h-6 flex-shrink-0 text-red-500"></i>
+      <div>
+        <strong class="block font-semibold">An Error Occurred</strong>
+        <span id="error-text" class="text-sm">The server could not process the file. Please try again.</span>
+      </div>
+    </div>
+
+    <div id="view-upload" class="w-full max-w-2xl bg-white rounded-3xl shadow-sm border border-slate-200 p-10 fade-in">
+      <div class="text-center mb-10">
+        <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="file-up" class="w-8 h-8"></i>
+        </div>
+        <h2 class="text-3xl font-extrabold text-slate-900 mb-2">Upload a Document</h2>
+        <p class="text-slate-500 text-lg">Select a PDF to begin the AI translation process.</p>
+      </div>
+
+      <form onsubmit="goToConfig(event)" enctype="multipart/form-data">
+        <label for="file-upload"
+          class="block border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center hover:bg-slate-50 hover:border-indigo-500 transition-all cursor-pointer relative group mb-6">
+          <input type="file" id="file-upload" name="pdf_document" accept="application/pdf" required
+            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="updateFileName(this)">
+          <div class="flex flex-col items-center justify-center pointer-events-none">
+            <div
+              class="bg-white p-4 rounded-full shadow-sm border border-slate-100 mb-4 group-hover:scale-105 transition-transform">
+              <i data-lucide="cloud-upload" class="w-8 h-8 text-indigo-500"></i>
+            </div>
+            <p class="text-lg text-slate-700 font-semibold mb-1" id="file-label-text">Click to browse</p>
+            <p class="text-sm text-slate-500">or drag and drop your PDF here</p>
+          </div>
+        </label>
+
+        <button type="submit"
+          class="w-full bg-indigo-600 text-white font-semibold rounded-xl px-8 py-4 hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 shadow-sm disabled:opacity-50">
+          Continue to Configuration
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      </form>
+    </div>
+
+    <div id="view-config"
+      class="w-full max-w-3xl bg-white rounded-3xl shadow-sm border border-slate-200 p-8 md:p-10 fade-in"
+      style="display: none;">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900">Translation Settings</h2>
+          <p class="text-slate-500 mt-1 flex items-center gap-2">
+            <i data-lucide="file" class="w-4 h-4"></i>
+            <span id="config-file-name"
+              class="font-medium text-slate-700 truncate max-w-[200px] sm:max-w-xs">document.pdf</span>
+          </p>
+        </div>
+      </div>
+
+      <form onsubmit="sendToPython(event)">
+        <div class="mb-10 p-6 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <div class="bg-blue-100 text-blue-600 p-1.5 rounded flex-shrink-0">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+              </div>
+              <h3 class="text-lg font-semibold text-slate-800">Select Page Range</h3>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Start Page</label>
+              <input type="number" id="start_page" min="1" value="1" required
+                class="w-full bg-white border border-slate-300 text-slate-900 text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-center">
+            </div>
+            <div class="text-slate-400 font-medium mt-6">to</div>
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">End Page</label>
+              <input type="number" id="end_page" min="1" value="5" required
+                class="w-full bg-white border border-slate-300 text-slate-900 text-lg rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-center">
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-10">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="bg-emerald-100 text-emerald-600 p-1.5 rounded flex-shrink-0">
+              <i data-lucide="globe-2" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-800">Target Language</h3>
+          </div>
+
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <i data-lucide="languages" class="w-5 h-5 text-slate-400"></i>
+            </div>
+            <input type="text" id="target_language" placeholder="e.g., Spanish, French, Japanese..." required
+              class="w-full bg-slate-50 hover:bg-white border border-slate-300 text-slate-900 text-lg rounded-xl pl-12 pr-4 py-3.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end gap-3">
+          <button type="submit" id="generate-btn"
+            class="bg-indigo-600 text-white font-semibold rounded-xl px-8 py-3.5 hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-sm">
+            Generate Translation
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div id="view-result"
+      class="w-full max-w-4xl bg-white rounded-3xl shadow-sm border border-slate-200 p-8 md:p-10 fade-in"
+      style="display: none;">
+      <div class="flex items-center gap-3 mb-6 border-b border-slate-100 pb-4">
+        <div class="bg-indigo-600 text-white p-2 rounded-lg">
+          <i data-lucide="check-circle" class="w-6 h-6"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-900">Translation Complete</h2>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 mb-6 overflow-y-auto max-h-[500px]">
+        <p id="ai-output-text" class="text-slate-700 leading-relaxed whitespace-pre-wrap"></p>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="location.reload()"
+          class="px-6 py-3 rounded-xl font-medium text-slate-600 hover:bg-slate-100 transition-colors flex items-center gap-2">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          Translate Another Document
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+    });
+
+    function updateFileName(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById('file-label-text').textContent = input.files[0].name;
+        document.getElementById('file-label-text').classList.add('text-indigo-600');
+        document.getElementById('config-file-name').textContent = input.files[0].name;
+      }
+    }
+
+    function goToConfig(event) {
+      event.preventDefault();
+      const fileInput = document.getElementById('file-upload');
+
+      if (fileInput.files.length > 0) {
+        document.getElementById('view-upload').style.display = 'none';
+        document.getElementById('view-config').style.display = 'block';
+      }
+    }
+
+    async function sendToPython(event) {
+      event.preventDefault();
+
+      const formData = new FormData();
+      formData.append('pdf_document', document.getElementById('file-upload').files[0]);
+      formData.append('start_page', document.getElementById('start_page').value);
+      formData.append('end_page', document.getElementById('end_page').value);
+      formData.append('target_language', document.getElementById('target_language').value);
+
+      const submitBtn = document.getElementById('generate-btn');
+      const originalBtnHTML = submitBtn.innerHTML;
+      submitBtn.innerHTML = 'Translating... <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>';
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/translate', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        // 4. Handle the response
+        if (data.success) {
+          document.getElementById('view-error').style.display = 'none';
+          document.getElementById('view-config').style.display = 'none';
+          document.getElementById('view-result').style.display = 'block';
+          document.getElementById('ai-output-text').innerText = data.translation;
+        } else {
+          // If Python caught an error (like an expired AWS token)
+          document.getElementById('view-error').style.display = 'flex';
+          document.getElementById('error-text').innerText = data.error_message || data.answer;
+        }
+      } catch (error) {
+        // If the server crashed entirely
+        console.error("Network Error:", error);
+        document.getElementById('view-error').style.display = 'flex';
+        document.getElementById('error-text').innerText = "Server crashed. Check your VSCode terminal.";
+      } finally {
+        submitBtn.innerHTML = originalBtnHTML;
+        submitBtn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+  </script>
+</body>
+
+</html>
